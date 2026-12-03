@@ -6,7 +6,7 @@ import { categoryColor } from './options'
 const ALMATY = [43.238, 76.945]
 const safe = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 
-export default function MapView({ reports = [], selectedCategory = 'all', onSelect, selectedId }) {
+export default function MapView({ reports = [], selectedCategory = 'all', onSelect, selectedId, markerScale = 1 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef(null)
@@ -36,16 +36,23 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     visible.forEach(r => {
       if (!Number.isFinite(Number(r.lat)) || !Number.isFinite(Number(r.lng))) return
       const color = categoryColor[r.category] || categoryColor.other
+      const isSelected = r.id === selectedId
       const marker = L.circleMarker([Number(r.lat), Number(r.lng)], {
-        radius: r.id === selectedId ? 10 : 7, color: '#fff', weight: 2,
-        fillColor: color, fillOpacity: .92,
+        radius: (isSelected ? 13 : 9) * markerScale,
+        color: isSelected ? '#39283c' : '#ffffff',
+        weight: isSelected ? 4 : 3,
+        fillColor: color,
+        fillOpacity: 1,
+        opacity: 1,
+        className: isSelected ? 'safety-marker safety-marker-selected' : 'safety-marker',
       })
       const popup = `<div class="map-popup"><b>${safe(r.category?.replaceAll('_',' '))}</b><span>${safe(r.incident_date || '')}</span></div>`
       marker.bindPopup(popup)
       marker.on('click', () => onSelect?.(r))
       marker.addTo(layer)
+      if (isSelected) marker.bringToFront()
     })
-  }, [visible, onSelect, selectedId])
+  }, [visible, onSelect, selectedId, markerScale])
 
   return <div className="map-frame"><div ref={containerRef} className="map-canvas" aria-label="Interactive map of approved safety reports in Almaty" /></div>
 }
